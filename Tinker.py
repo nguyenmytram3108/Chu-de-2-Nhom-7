@@ -184,10 +184,10 @@ class UnifiedLibraryApp:
         self.ent_r_ten = ttk.Entry(frm_in, width=15)
         self.ent_r_ten.grid(row=0, column=5, padx=5, pady=4)
 
-        ttk.Label(frm_in, text="Phái:").grid(row=1, column=0, padx=5, pady=4)
-        self.cb_r_phai = ttk.Combobox(frm_in, values=["Nam", "Nữ"], width=12, state="readonly")
-        self.cb_r_phai.set("Nam")
-        self.cb_r_phai.grid(row=1, column=1, padx=5, pady=4)
+        ttk.Label(frm_in, text="Giới tính:").grid(row=1, column=0, padx=5, pady=4)
+        self.cb_r_gioi_tinh = ttk.Combobox(frm_in, values=["Nam", "Nữ"], width=12, state="readonly")
+        self.cb_r_gioi_tinh.set("Nam")
+        self.cb_r_gioi_tinh.grid(row=1, column=1, padx=5, pady=4)
 
         ttk.Label(frm_in, text="Trạng thái thẻ:").grid(row=1, column=2, padx=5, pady=4)
         self.cb_r_status = ttk.Combobox(frm_in, values=["1 - Hoạt động", "0 - Bị khóa"], width=17, state="readonly")
@@ -209,9 +209,9 @@ class UnifiedLibraryApp:
         self.ent_find_reader.pack(side=tk.LEFT, padx=4)
         ttk.Button(frm_bar, text="Tìm", command=self.action_find_reader).pack(side=tk.LEFT, padx=4)
 
-        cols = ("ma_the", "ho", "ten", "phai", "trang_thai", "dang_muon")
+        cols = ("ma_the", "ho", "ten", "gioi_tinh", "trang_thai", "dang_muon")
         self.tree_readers = ttk.Treeview(self.tab_readers, columns=cols, show="headings", height=16)
-        for c, h, w in zip(cols, ["Mã Thẻ (Số ngẫu nhiên)", "Họ", "Tên", "Phái", "Trạng Thái Thẻ", "Đang Mượn (Tối đa 3)"], [160, 220, 150, 90, 180, 160]):
+        for c, h, w in zip(cols, ["Mã Thẻ (Số ngẫu nhiên)", "Họ", "Tên", "Giới Tính", "Trạng Thái Thẻ", "Đang Mượn (Tối đa 3)"], [160, 220, 150, 90, 180, 160]):
             self.tree_readers.heading(c, text=h)
             self.tree_readers.column(c, width=w, anchor=tk.CENTER)
         self.tree_readers.pack(fill=tk.BOTH, expand=True, padx=10, pady=5)
@@ -225,7 +225,7 @@ class UnifiedLibraryApp:
             readers = merge_sort(readers, key_fn=lambda r: (r.ten.lower(), r.ho.lower()))
         for r in readers[:limit]:
             st_str = "1 - Hoạt động" if r.trang_thai == 1 else "0 - Bị khóa"
-            self.tree_readers.insert("", tk.END, values=(r.ma_the, r.ho, r.ten, r.phai, st_str, len(r.muon_tra.get_active_borrows())))
+            self.tree_readers.insert("", tk.END, values=(r.ma_the, r.ho, r.ten, r.gioi_tinh, st_str, len(r.muon_tra.get_active_borrows())))
 
     def on_select_reader(self, event):
         sel = self.tree_readers.selection()
@@ -235,7 +235,7 @@ class UnifiedLibraryApp:
         self.ent_r_id.delete(0, tk.END); self.ent_r_id.insert(0, v[0])
         self.ent_r_ho.delete(0, tk.END); self.ent_r_ho.insert(0, v[1])
         self.ent_r_ten.delete(0, tk.END); self.ent_r_ten.insert(0, v[2])
-        self.cb_r_phai.set(v[3])
+        self.cb_r_gioi_tinh.set(v[3])
         self.cb_r_status.set(v[4])
 
     def setup_tab_borrow(self):
