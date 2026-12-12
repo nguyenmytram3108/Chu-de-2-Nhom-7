@@ -50,7 +50,7 @@ class ReservationQueue:
 # =========================================================================
 class Book:
     def __init__(self, ma_sach, ten_sach, tac_gia, the_loai, nam_xb, so_trang, so_ban, luot_muon=0):
-        self.ma_sach = ma_sach
+        self.ma_sach = ma_sach      # Mã ISBN / Mã đầu sách (VD: S000001)
         self.ten_sach = ten_sach
         self.tac_gia = tac_gia
         self.the_loai = the_loai
@@ -128,7 +128,7 @@ class BorrowNode:
         self.ten_sach = ten_sach
         self.ngay_muon = ngay_muon
         self.ngay_tra = ngay_tra
-        self.trang_thai = int(trang_thai)
+        self.trang_thai = int(trang_thai)  # 0: đang mượn, 1: đã trả, 2: làm mất sách
         self.prev = None
         self.next = None
 
@@ -169,11 +169,11 @@ class BorrowDoublyList:
 # =========================================================================
 class ReaderCard:
     def __init__(self, ma_the, ho, ten, phai, trang_thai=1):
-        self.ma_the = int(ma_the)
+        self.ma_the = int(ma_the)          # Số nguyên ngẫu nhiên không trùng
         self.ho = ho
         self.ten = ten
-        self.phai = phai
-        self.trang_thai = int(trang_thai)
+        self.phai = phai                   # 'Nam' hoặc 'Nữ'
+        self.trang_thai = int(trang_thai)  # 0: bị khóa, 1: đang hoạt động
         self.muon_tra = BorrowDoublyList()
 
 class ReaderBSTNode:
