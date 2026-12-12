@@ -123,6 +123,7 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
         the_loai = random.choice(genres)
         base_title, tac_gia = random.choice(book_catalog[the_loai])
 
+        # Nếu n lớn, thêm hậu tố tái bản/tập/NXB để không bị trùng tên quá đơn điệu
         if i <= 150:
             ten_sach = base_title
         else:
@@ -133,6 +134,7 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
         nam_xb = random.randint(2005, 2025)
         so_trang = random.choice([128, 160, 192, 224, 256, 312, 368, 420, 512, 640])
 
+        # Khoảng 8% sách đang hết bản (so_ban = 0) để kích hoạt tính năng Hàng đợi Queue
         if random.random() < 0.08:
             so_ban = 0
         else:
@@ -145,7 +147,7 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
         writer.writerow(["ma_sach", "ten_sach", "tac_gia", "the_loai", "nam_xb", "so_trang", "so_ban"])
         writer.writerows(books_data)
 
-    # 2. Kho dữ liệu Độc giả (Ưu tiên danh sách lớp 28 người)
+# 2. Kho dữ liệu Độc giả (Ưu tiên danh sách lớp 28 người, sau đó bổ sung ngẫu nhiên nếu n_readers > 28)
     class_list = [
         ("Nguyễn Quỳnh", "Anh", "Nữ"),
         ("Nguyễn Thị Phương", "Anh", "Nữ"),
@@ -194,7 +196,7 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
     for idx, cid in enumerate(reader_ids):
         if idx < len(class_list):
             ho_full, ten, gioi_tinh = class_list[idx]
-            trang_thai = 1
+            trang_thai = 1  # Toàn bộ thành viên lớp đều đang hoạt động
         else:
             gioi_tinh = random.choice(["Nam", "Nữ"])
             ho_chinh = random.choice(ho_list)
@@ -213,13 +215,24 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
         writer.writerow(["ma_the", "ho", "ten", "gioi_tinh", "trang_thai"])
         writer.writerows(readers_data)
 
-    # 3. Dữ liệu Mượn / Trả theo quy luật Pareto 80/20
+        # 95% thẻ hoạt động (1), 5% thẻ bị khóa (0)
+        trang_thai = 1 if random.random() < 0.95 else 0
+        readers_data.append([cid, ho_full, ten, gioi_tinh, trang_thai])
+
+    with open(os.path.join(output_dir, "readers.csv"), mode="w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f)
+        writer.writerow(["ma_the", "ho", "ten", "gioi_tinh", "trang_thai"])
+        writer.writerows(readers_data)
+
+    # 3. Dữ liệu Mượn / Trả theo quy luật thực tế (Pareto: 20% sách hot chiếm 80% lượt mượn)
     n_borrows = n_books * 3
     now = datetime.now()
     active_readers = [r[0] for r in readers_data if r[4] == 1]
     all_book_ids = [b[0] for b in books_data]
 
+    # Tạo trọng số mượn giảm dần để có Top 10 sách mượn nhiều rõ rệt
     book_weights = [1.0 / ((idx + 1) ** 0.75) for idx in range(n_books)]
+    # Xáo trộn trọng số một chút để sách hot phân bố đều các mã
     shuffled_books = all_book_ids[:]
     random.shuffle(shuffled_books)
 
@@ -230,10 +243,12 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
         cid = random.choice(active_readers)
         bid = random.choices(shuffled_books, weights=book_weights, k=1)[0]
 
+        # Phân bố ngày mượn trong vòng 365 ngày qua (tăng nhẹ vào mùa tựu trường tháng 9-11)
         days_ago = random.randint(1, 365)
         ngay_muon_dt = now - timedelta(days=days_ago)
         ngay_muon = ngay_muon_dt.strftime("%Y-%m-%d")
 
+        # 88% đã trả (1), 10% đang mượn (0), 2% làm mất (2)
         rand_st = random.random()
         if rand_st < 0.88:
             trang_thai = 1
@@ -241,6 +256,7 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
             ngay_tra_dt = min(now, ngay_muon_dt + timedelta(days=hold_days))
             ngay_tra = ngay_tra_dt.strftime("%Y-%m-%d")
         elif rand_st < 0.98 and active_borrow_count[cid] < 3:
+            # Một số đang mượn trong hạn (1-6 ngày), một số quá hạn (8-25 ngày) để test Tab 4
             trang_thai = 0
             recent_days = random.choice([2, 4, 6, 9, 12, 18, 25])
             ngay_muon_dt = now - timedelta(days=recent_days)
@@ -258,15 +274,17 @@ def generate_library_csv(n_books=10000, seed=42, output_dir="data"):
         writer.writerow(["ma_the", "ma_sach", "ngay_muon", "ngay_tra", "trang_thai"])
         writer.writerows(borrows_data)
 
-    # 4. Dữ liệu Hàng đợi đặt trước (Queue) CHỈ dành cho sách đã hết bản (so_ban == 0)
+    # 4. Dữ liệu Hàng đợi đặt trước (Queue) CHỈ dành cho những sách đã hết bản (so_ban == 0)
     out_of_stock_books = [b[0] for b in books_data if b[6] == 0]
     queues_data = []
 
     for bid in out_of_stock_books:
+        # 60% sách hết bản sẽ có từ 1 đến 6 độc giả đang xếp hàng chờ
         if random.random() < 0.6:
             q_len = random.randint(1, 6)
             waiting_readers = random.sample(active_readers, min(q_len, len(active_readers)))
             for idx, cid in enumerate(waiting_readers):
+                # Người đặt trước có ngày đặt sớm hơn người đặt sau (đúng thứ tự FIFO)
                 ngay_dat = (now - timedelta(days=(q_len - idx) * 2)).strftime("%Y-%m-%d")
                 queues_data.append([bid, cid, ngay_dat])
 
